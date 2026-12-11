@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "include-component-in-tag": false,
+  "include-v-in-tag": true,
+  "versioning": "prerelease",
+  "prerelease": true,
+  "prerelease-type": "rc",
+  "packages": {
+    ".": {
+      "package-name": "hsrcpay-java",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        "gradle.properties",
+        "README.md",
+        "src/main/java/com/hsrcpay/Version.java"
+      ]
+    }
+  }
+}

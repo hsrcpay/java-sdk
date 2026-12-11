@@ -1,0 +1,19 @@
+# build output
+build/
+.gradle/
+.kotlin/
+out/
+
+# dotenv environment variable files
+.env
+.env.*
+!.env.example
+
+# editors
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# Finder (macOS) folder config
+.DS_Store
