@@ -13,7 +13,7 @@ repositories {
 }
 
 dependencies {
-    api("com.fasterxml.jackson.core:jackson-databind:2.23.0")
+    api("com.fasterxml.jackson.core:jackson-databind:2.23.1")
     api("org.jspecify:jspecify:1.0.1")
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
