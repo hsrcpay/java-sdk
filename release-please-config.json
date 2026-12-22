@@ -13,7 +13,7 @@
       "extra-files": [
         "gradle.properties",
         "README.md",
-        "src/main/java/com/hsrcpay/Version.java"
+        "src/main/java/com/hsrcpay/HttpTransport.java"
       ]
     }
   }

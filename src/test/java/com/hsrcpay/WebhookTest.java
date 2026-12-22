@@ -1,12 +1,12 @@
 package com.hsrcpay;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.hsrcpay.model.WebhookEvent;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
@@ -28,59 +28,58 @@ class WebhookTest {
     return hex.toString();
   }
 
+  private static void refused(String body, String signature, String secret) {
+    WebhookSignatureException error =
+        assertThrows(
+            WebhookSignatureException.class,
+            () -> Webhook.verifySignature(body, signature, secret));
+    assertEquals(ErrorKind.WEBHOOK_SIGNATURE, ErrorKind.of(error));
+  }
+
   @Test
   void acceptsTheApiSignature() {
-    assertEquals("X-Hsrcpay-Signature", Webhook.SIGNATURE_HEADER);
-    assertTrue(Webhook.verifySignature(BODY, SIGNATURE, SECRET));
-    assertTrue(Webhook.verifySignature(BODY.getBytes(StandardCharsets.UTF_8), SIGNATURE, SECRET));
-    assertTrue(Webhook.verifySignature(BODY, "  " + SIGNATURE + " ", SECRET));
+    Webhook.verifySignature(BODY, SIGNATURE, SECRET);
+    Webhook.verifySignature(BODY, SIGNATURE, List.of("whsec_old", SECRET));
+    assertEquals(SIGNATURE, Webhook.signature(Map.of("x-hsrcpay-signature", List.of(SIGNATURE))));
   }
 
   @Test
   void rejectsEverythingElse() {
-    assertFalse(Webhook.verifySignature(BODY, null, SECRET));
-    assertFalse(Webhook.verifySignature(BODY, "", SECRET));
-    assertFalse(Webhook.verifySignature(BODY, SIGNATURE.substring(7), SECRET), "no prefix");
-    assertFalse(Webhook.verifySignature(BODY, SIGNATURE.toUpperCase(), SECRET), "uppercase hex");
-    assertFalse(Webhook.verifySignature(BODY, SIGNATURE.substring(0, 20), SECRET), "truncated");
-    assertFalse(Webhook.verifySignature(BODY + " ", SIGNATURE, SECRET), "body changed");
-    assertFalse(Webhook.verifySignature(BODY, SIGNATURE, SECRET + "x"), "other secret");
-    assertFalse(Webhook.verifySignature(BODY, "sha256=zz", SECRET), "not hex");
+    refused(BODY, null, SECRET);
+    refused(BODY, "", SECRET);
+    refused(BODY, SIGNATURE.substring(7), SECRET);
+    refused(BODY, SIGNATURE.toUpperCase(), SECRET);
+    refused(BODY, SIGNATURE.substring(0, 20), SECRET);
+    refused(BODY + " ", SIGNATURE, SECRET);
+    refused(BODY, SIGNATURE, SECRET + "x");
+    refused(BODY, "sha256=zz", SECRET);
+    refused(BODY, SIGNATURE, "");
   }
 
   @Test
-  void rejectsAnEmptySecret() {
+  void checksTheAgeOfATimestampedSignature() throws Exception {
+    long at = 1_780_000_000L;
+    String signature = "t=" + at + ",v1=" + sign(at + "." + BODY).substring(7);
+    Webhook.verifySignature(BODY, signature, List.of(SECRET), 300, at + 299);
     assertThrows(
-        HsrcpayValidationException.class, () -> Webhook.verifySignature(BODY, SIGNATURE, ""));
+        WebhookSignatureException.class,
+        () -> Webhook.verifySignature(BODY, signature, List.of(SECRET), 300, at + 301));
   }
 
   @Test
   void constructsTheEvent() throws Exception {
     String body =
-        "{\"id\":\"evt_1\",\"event\":\"payment.succeeded\",\"metadata\":{\"accountId\":\"acc_1\","
-            + "\"subjectId\":\"pmt_1\",\"subjectType\":\"payment\"},\"createdAt\":"
-            + "\"2026-06-13T09:09:18.120Z\",\"sandboxMode\":true,\"data\":{\"object\":{\"id\":"
-            + "\"pmt_1\",\"amount\":2500}}}";
-    WebhookEvent event = Webhook.constructEvent(body, sign(body), SECRET);
-    assertEquals("evt_1", event.id());
-    assertEquals("payment.succeeded", event.event());
-    assertEquals("acc_1", event.metadata().accountId());
-    assertTrue(event.sandboxMode());
-    assertEquals(2500, event.data().object().get("amount").asInt());
+        "{\"id\":\"evt_1\",\"event\":\"payment.succeeded\",\"data\":{\"object\":{\"amount\":2500}}}";
+    JsonNode event = Webhook.constructEvent(body, sign(body), SECRET);
+    assertEquals("payment.succeeded", event.path("event").asText());
+    assertEquals(2500, event.at("/data/object/amount").asInt());
   }
 
   @Test
-  void constructEventChecksTheSignatureFirst() {
-    WebhookSignatureException error =
-        assertThrows(
-            WebhookSignatureException.class,
-            () -> Webhook.constructEvent(BODY, "sha256=00", SECRET));
-    assertEquals(ErrorKind.WEBHOOK_SIGNATURE, error.kind());
-  }
-
-  @Test
-  void constructEventRejectsABodyThatIsNotAnEvent() {
+  void constructEventChecksTheSignatureFirst() throws Exception {
     assertThrows(
-        HsrcpayResponseException.class, () -> Webhook.constructEvent(BODY, SIGNATURE, SECRET));
+        WebhookSignatureException.class, () -> Webhook.constructEvent(BODY, "sha256=00", SECRET));
+    String text = sign("no json");
+    assertThrows(HsrcpayException.class, () -> Webhook.constructEvent("no json", text, SECRET));
   }
 }

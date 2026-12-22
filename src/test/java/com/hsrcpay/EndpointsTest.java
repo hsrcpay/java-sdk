@@ -1,253 +1,223 @@
 package com.hsrcpay;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 import com.fasterxml.jackson.databind.JavaType;
-import com.hsrcpay.internal.Json;
-import com.hsrcpay.internal.Transport;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hsrcpay.testing.MockServer;
-import com.hsrcpay.testing.Samples;
-import java.io.BufferedReader;
-import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.lang.reflect.ParameterizedType;
-import java.lang.reflect.Type;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /**
- * Calls every method of every service against a mock server and checks the HTTP method and path
- * against {@code endpoints.tsv}, the route table of the API reference. The reply is sample JSON
- * with every field set, so each result type is decoded in full.
+ * Calls every method of {@link HsrcpayClient} and checks the request against endpoints.json, the
+ * table that checks every generated server SDK. A method without a row fails.
  */
 class EndpointsTest {
-  private static final Pattern PLACEHOLDER = Pattern.compile("\\{(\\w+)}");
-  private static final String SERVICE_PACKAGE = "com.hsrcpay.service.";
+  private static final ObjectMapper JSON = HttpTransport.MAPPER;
 
-  private record Route(String http, String path) {}
+  /** The class of each union value, by the row that sends it: the interface does not name it. */
+  private static final Map<String, String> UNIONS =
+      Map.of(
+          "payment_methods.create", "CreatePaymentMethodParamsWallet",
+          "products.features.set", "CreateEntitlementGrantParamsValueCapacity",
+          "customers.entitlements.grants.create", "CreateEntitlementGrantParamsValueBoolean");
 
-  private static MockServer server;
-  private static Transport transport;
-  private static Map<String, Route> routes;
-
-  @BeforeAll
-  static void start() throws IOException {
-    server = new MockServer();
-    transport =
-        new Transport(
-            java.net.http.HttpClient.newHttpClient(),
-            TestClients.SECRET_KEY,
-            server.url(),
-            Duration.ofSeconds(10),
-            0,
-            Duration.ZERO,
-            duration -> {},
-            () -> 0);
-    routes = readRoutes();
+  private static JsonNode rows() throws Exception {
+    try (InputStream in = EndpointsTest.class.getResourceAsStream("endpoints.json")) {
+      return JSON.readTree(in);
+    }
   }
 
-  @AfterAll
-  static void stop() {
-    server.close();
+  private static String plain(String name) {
+    return name.replace("_", "").toLowerCase();
   }
 
-  private static Map<String, Route> readRoutes() throws IOException {
-    Map<String, Route> table = new LinkedHashMap<>();
-    try (InputStream in = EndpointsTest.class.getResourceAsStream("endpoints.tsv");
-        BufferedReader reader =
-            new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-      String line;
-      while ((line = reader.readLine()) != null) {
-        if (line.isBlank() || line.startsWith("#")) {
-          continue;
+  private static Method method(Class<?> type, String name) {
+    return Arrays.stream(type.getDeclaredMethods())
+        .filter(m -> Modifier.isPublic(m.getModifiers()) && plain(m.getName()).equals(plain(name)))
+        .max(Comparator.comparingInt(Method::getParameterCount))
+        .orElseThrow(() -> new AssertionError(type.getSimpleName() + " has no " + name));
+  }
+
+  /** A value of {@code type} from JSON: params are built with their builder, like a caller does. */
+  private static Object value(JsonNode json, JavaType type, String union) throws Exception {
+    Class<?> raw = type.getRawClass();
+    if (raw.isInterface() && raw.getName().startsWith("com.hsrcpay.models.")) {
+      raw = Class.forName("com.hsrcpay.models." + union);
+    }
+    if (Params.class.isAssignableFrom(raw)) {
+      Object builder = raw.getMethod("builder").invoke(null);
+      for (Map.Entry<String, JsonNode> field : json.properties()) {
+        String key = field.getKey();
+        Method setter =
+            Arrays.stream(builder.getClass().getMethods())
+                .filter(m -> m.getParameterCount() == 1 && plain(m.getName()).equals(plain(key)))
+                .findFirst()
+                .orElse(null);
+        if (setter == null && (key.equals("type") || key.equals("kind"))) {
+          continue; // the tag of a union value, added by its class
         }
-        String[] cols = line.split("\t");
-        table.put(cols[0] + "." + cols[1], new Route(cols[2], cols[3]));
+        assertTrue(setter != null, raw.getSimpleName() + " has no " + key);
+        JavaType item = JSON.constructType(setter.getGenericParameterTypes()[0]);
+        setter.invoke(builder, value(field.getValue(), item, union));
+      }
+      return builder.getClass().getMethod("build").invoke(builder);
+    }
+    if (type.isCollectionLikeType() && json.isArray()) {
+      List<Object> items = new ArrayList<>();
+      for (JsonNode item : json) {
+        items.add(value(item, type.getContentType(), union));
+      }
+      return items;
+    }
+    return JSON.convertValue(json, type);
+  }
+
+  private static JsonNode queryOnly(JsonNode row) {
+    return arguments(JSON.createObjectNode().set("query", row.path("query")));
+  }
+
+  /** The query as the caller sees it: one value, or a list when the parameter repeats. */
+  private static JsonNode arguments(JsonNode row) {
+    var all = JSON.createObjectNode();
+    row.path("query")
+        .properties()
+        .forEach(
+            e ->
+                all.set(e.getKey(), e.getValue().size() == 1 ? e.getValue().get(0) : e.getValue()));
+    if (row.path("body").isObject()) {
+      row.get("body").properties().forEach(e -> all.set(e.getKey(), e.getValue()));
+    }
+    return all;
+  }
+
+  private static Map<String, List<String>> query(String raw) {
+    Map<String, List<String>> query = new TreeMap<>();
+    if (raw != null) {
+      for (String pair : raw.split("&")) {
+        String[] parts = pair.split("=", 2);
+        query
+            .computeIfAbsent(parts[0], k -> new ArrayList<>())
+            .add(URLDecoder.decode(parts[1], StandardCharsets.UTF_8));
       }
     }
-    return table;
+    return query;
   }
 
-  private static List<Class<?>> services() {
-    Set<String> names = new TreeSet<>();
-    routes.keySet().forEach(key -> names.add(key.substring(0, key.indexOf('.'))));
-    List<Class<?>> classes = new ArrayList<>();
-    for (String name : names) {
+  private static void check(JsonNode row) throws Exception {
+    String id = row.get("id").asText();
+    try (MockServer server = new MockServer()) {
+      server.reply(200, "{\"data\":null}");
+      Object target = HsrcpayClient.builder().apiKey("sk_test_1").baseUrl(server.url()).build();
+      String[] path = row.get("call").asText().split("\\.");
+      for (int i = 0; i < path.length - 1; i++) {
+        target = method(target.getClass(), path[i]).invoke(target);
+      }
+      Method call = method(target.getClass(), path[path.length - 1]);
+      Iterator<JsonNode> ids = row.get("ids").elements();
+      List<Object> args = new ArrayList<>();
+      JsonNode given = arguments(row);
+      for (int i = 0; i < call.getParameterCount(); i++) {
+        Class<?> type = call.getParameterTypes()[i];
+        if (type == String.class) {
+          args.add(ids.next().asText());
+        } else if (type == RequestOptions.class) {
+          args.add(null);
+        } else if (type == Object.class) {
+          args.add(row.get("body"));
+          given = queryOnly(row);
+        } else {
+          boolean empty = given.isEmpty() && !row.has("body");
+          args.add(empty ? null : value(given, JSON.constructType(type), UNIONS.get(id)));
+        }
+      }
       try {
-        classes.add(Class.forName(SERVICE_PACKAGE + name));
-      } catch (ClassNotFoundException e) {
-        throw new AssertionError("no service class " + name, e);
+        call.invoke(target, args.toArray());
+      } catch (InvocationTargetException e) {
+        throw new AssertionError(id + ": " + e.getCause(), e.getCause());
       }
+      MockServer.Recorded request = server.only();
+      assertEquals(row.get("method").asText(), request.method());
+      assertEquals(row.get("path").asText(), request.path());
+      Map<String, List<String>> want = new TreeMap<>();
+      row.path("query")
+          .properties()
+          .forEach(
+              e ->
+                  want.put(
+                      e.getKey(),
+                      StreamSupport.stream(e.getValue().spliterator(), false)
+                          .map(JsonNode::asText)
+                          .toList()));
+      assertEquals(want, query(request.query()));
+      JsonNode sent = request.body().isEmpty() ? null : JSON.readTree(request.body());
+      assertEquals(String.valueOf(normal(row.get("body"))), String.valueOf(normal(sent)));
     }
-    return classes;
   }
 
-  private static List<Method> callMethods(Class<?> service) {
-    return Arrays.stream(service.getDeclaredMethods())
-        .filter(m -> Modifier.isPublic(m.getModifiers()) && m.getReturnType() == Call.class)
-        .sorted(Comparator.comparing(Method::getName).thenComparing(Method::toString))
-        .toList();
-  }
-
-  private static Route routeOf(Class<?> service, Method method) {
-    Route route = routes.get(service.getSimpleName() + "." + method.getName());
-    if (route == null) {
-      route = routes.get(service.getSimpleName() + "." + method.getName() + "With");
+  /** The value with sorted keys and every number as a double, so 250 equals 250.0. */
+  private static Object normal(Object value) {
+    if (value instanceof JsonNode node) {
+      return normal(JSON.convertValue(node, Object.class));
     }
-    return route;
-  }
-
-  @Test
-  void everyServiceMethodHasARoute() {
-    List<String> missing = new ArrayList<>();
-    for (Class<?> service : services()) {
-      for (Method method : callMethods(service)) {
-        if (routeOf(service, method) == null) {
-          missing.add(service.getSimpleName() + "." + method.getName());
-        }
-      }
+    if (value instanceof Map<?, ?> map) {
+      Map<String, Object> out = new TreeMap<>();
+      map.forEach((k, v) -> out.put((String) k, normal(v)));
+      return out;
     }
-    assertEquals(List.of(), missing, "service methods without a route in endpoints.tsv");
-  }
-
-  @Test
-  void everyRouteHasAServiceMethod() throws ClassNotFoundException {
-    List<String> missing = new ArrayList<>();
-    for (String key : routes.keySet()) {
-      String[] parts = key.split("\\.");
-      Class<?> service = Class.forName(SERVICE_PACKAGE + parts[0]);
-      boolean found =
-          Arrays.stream(service.getMethods()).anyMatch(m -> m.getName().equals(parts[1]));
-      if (!found) {
-        missing.add(key);
-      }
+    if (value instanceof List<?> list) {
+      return list.stream().map(EndpointsTest::normal).toList();
     }
-    assertEquals(List.of(), missing, "routes without a service method");
-  }
-
-  @Test
-  void everyServiceIsReachableFromAClient() {
-    Set<Class<?>> reachable = new TreeSet<>(Comparator.comparing(Class::getName));
-    collect(HsrcpayClient.class, reachable);
-    collect(HsrcpayPublicClient.class, reachable);
-    Set<String> unreachable = new TreeSet<>();
-    for (Class<?> service : services()) {
-      if (!reachable.contains(service)) {
-        unreachable.add(service.getSimpleName());
-      }
-    }
-    assertEquals(Set.of(), unreachable);
-  }
-
-  private static void collect(Class<?> type, Set<Class<?>> out) {
-    for (Method method : type.getMethods()) {
-      Class<?> result = method.getReturnType();
-      if (result.getName().startsWith(SERVICE_PACKAGE) && out.add(result)) {
-        collect(result, out);
-      }
-    }
+    return value instanceof Number number ? number.doubleValue() : value;
   }
 
   @TestFactory
-  Stream<DynamicTest> everyMethodSendsItsRouteAndDecodesTheReply() {
-    List<DynamicTest> tests = new ArrayList<>();
-    for (Class<?> service : services()) {
-      for (Method method : callMethods(service)) {
-        String name =
-            service.getSimpleName()
-                + "."
-                + method.getName()
-                + Arrays.stream(method.getParameterTypes())
-                    .map(Class::getSimpleName)
-                    .toList()
-                    .toString()
-                    .replace('[', '(')
-                    .replace(']', ')');
-        tests.add(DynamicTest.dynamicTest(name, () -> check(service, method)));
-      }
-    }
-    return tests.stream();
+  Stream<DynamicTest> everyEndpoint() throws Exception {
+    return StreamSupport.stream(rows().spliterator(), false)
+        .map(row -> DynamicTest.dynamicTest(row.get("id").asText(), () -> check(row)));
   }
 
-  private static void check(Class<?> serviceClass, Method method) throws Exception {
-    Route route = routeOf(serviceClass, method);
-    assertNotNull(route, "no route");
-    Object service = serviceClass.getConstructor(Transport.class).newInstance(transport);
-
-    Type[] parameters = method.getGenericParameterTypes();
-    Object[] args = new Object[parameters.length];
-    List<String> pathArgs = new ArrayList<>();
-    for (int i = 0; i < parameters.length; i++) {
-      if (parameters[i] == String.class) {
-        String value = "arg_" + i;
-        pathArgs.add(value);
-        args[i] = value;
-      } else {
-        args[i] = Samples.argument(parameters[i], "x" + i);
-      }
-    }
-
-    Type result = ((ParameterizedType) method.getGenericReturnType()).getActualTypeArguments()[0];
-    JavaType resultType = Json.MAPPER.getTypeFactory().constructType(result);
-    server.reset();
-    if (resultType.getRawClass() == Void.class) {
-      server.reply(200, "{\"success\":true,\"message\":\"OK\"}");
-    } else if (resultType.getRawClass() == Page.class) {
-      server.reply(200, Samples.json(resultType).toString());
-    } else {
-      server.data(Samples.json(resultType).toString());
-    }
-
-    Call<?> call = (Call<?>) method.invoke(service, args);
-    Object value = call.execute();
-    if (resultType.getRawClass() != Void.class) {
-      assertNotNull(value);
-      assertTrue(resultType.getRawClass().isInstance(value), "decoded " + value.getClass());
-    }
-
-    MockServer.Recorded request = server.only();
-    assertEquals(route.http(), request.method());
-    assertEquals(expectedPath(route.path(), pathArgs), request.path());
-    if (!request.body().isEmpty()) {
-      assertEquals("application/json", request.header("Content-Type"));
-      Json.MAPPER.readTree(request.body());
-    }
+  @Test
+  void everyMethodHasARow() throws Exception {
+    Set<String> covered = new HashSet<>();
+    rows().forEach(row -> covered.add(plain(row.get("call").asText())));
+    Set<String> missing = new TreeSet<>();
+    walk(HsrcpayClient.class, "", covered, missing);
+    assertEquals(Set.of(), missing);
   }
 
-  /** Fills the placeholders with the string arguments, in order. */
-  private static String expectedPath(String template, List<String> args) {
-    Matcher matcher = PLACEHOLDER.matcher(template);
-    StringBuilder out = new StringBuilder();
-    int index = 0;
-    while (matcher.find()) {
-      if (index >= args.size()) {
-        fail("route " + template + " has more placeholders than string arguments " + args);
+  private static void walk(Class<?> type, String prefix, Set<String> covered, Set<String> missing) {
+    for (Method method : type.getDeclaredMethods()) {
+      if (!Modifier.isPublic(method.getModifiers()) || Modifier.isStatic(method.getModifiers())) {
+        continue;
       }
-      matcher.appendReplacement(out, args.get(index++));
+      String name = prefix + plain(method.getName());
+      if (method.getReturnType().getSimpleName().endsWith("Service")) {
+        walk(method.getReturnType(), name + ".", covered, missing);
+      } else if (!prefix.isEmpty() && !covered.contains(name)) {
+        missing.add(name);
+      }
     }
-    matcher.appendTail(out);
-    return out.toString();
   }
 }

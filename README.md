@@ -6,12 +6,13 @@
 The official Java SDK for [HSRCPay](https://hsrcpay.com), the payment orchestration platform: payments, checkout,
 subscriptions, invoices and webhooks with typed requests and responses, built-in retries and idempotency.
 
-- Typed parameters and responses for the whole v1 API a secret key can call, plus OAuth for installed plugins.
-- Blocking `execute()` and non-blocking `executeAsync()` (`CompletableFuture`) on every call.
+- Typed parameters and responses for the merchant v1 API, customer wallets included, plus OAuth for installed plugins.
 - One exception hierarchy, with the HTTP status, the API's error code and the request id.
-- Safe automatic retries with backoff; `Retry-After` is honored.
-- Java 17 or newer, Kotlin friendly. Two dependencies: Jackson and JSpecify (nullness annotations). HTTP uses the
-  JDK's `java.net.http.HttpClient`.
+- Safe automatic retries with backoff and idempotency keys; `Retry-After` is honored.
+- Java 17 or newer, Kotlin friendly. One dependency: Jackson. HTTP uses the JDK's `java.net.http.HttpClient`.
+
+The client code is generated from the HSRCPay OpenAPI document with
+[sdkgen](https://github.com/hsrcpay/sdk-generator). Coming from `1.0.0-rc.1`? See [UPGRADING.md](UPGRADING.md).
 
 ## Install
 
@@ -37,27 +38,34 @@ Maven:
 
 ```java
 import com.hsrcpay.HsrcpayClient;
-import com.hsrcpay.model.Card;
-import com.hsrcpay.model.ConfirmedPayment;
-import com.hsrcpay.model.Currency;
-import com.hsrcpay.model.Payment;
-import com.hsrcpay.model.PaymentMethodInput;
-import com.hsrcpay.param.ConfirmPayment;
-import com.hsrcpay.param.CreatePayment;
+import com.hsrcpay.RequestOptions;
+import com.hsrcpay.models.*;
 
-HsrcpayClient client = HsrcpayClient.create(System.getenv("HSRCPAY_API_KEY"));
+HsrcpayClient client = HsrcpayClient.builder().apiKey(System.getenv("HSRCPAY_API_KEY")).build();
 
 // 25.00 USD: amounts are integers in minor units.
 Payment payment =
-    client.payments().create(CreatePayment.builder().amount(2500L).currency(Currency.USD).build()).execute();
+    client.payments().create(CreatePaymentParams.builder().amount(2500L).currency(Currency.USD).build());
 
-Card card =
-    Card.builder().name("Ada Lovelace").pan("4242424242424242").month("12").year("2030").cvv("123").build();
-ConfirmedPayment confirmed =
-    client.payments()
-        .confirm(payment.id(), ConfirmPayment.builder(PaymentMethodInput.card(card)).build())
-        .idempotencyKey("confirm-" + payment.id())
-        .execute();
+NewPaymentMethod card =
+    NewPaymentMethod.builder()
+        .type(NewPaymentMethodType.CARD)
+        .data(
+            CardData.builder()
+                .name("Ada Lovelace")
+                .pan("4242424242424242")
+                .month("12")
+                .year("2030")
+                .cvv("123")
+                .build())
+        .build();
+PaymentConfirmResult confirmed =
+    client
+        .payments()
+        .confirm(
+            payment.id(),
+            ConfirmPaymentParams.builder().paymentMethod(card).build(),
+            RequestOptions.builder().idempotencyKey("confirm-" + payment.id()).build());
 
 System.out.println(confirmed.payment().id() + " is " + confirmed.payment().status());
 ```
@@ -75,7 +83,8 @@ Clients are thread-safe and hold one connection pool: create one and reuse it.
 
 ```java
 HsrcpayClient client =
-    HsrcpayClient.builder("sk_test_...")
+    HsrcpayClient.builder()
+        .apiKey("sk_test_...")
         .timeout(Duration.ofSeconds(20))
         .maxRetries(3)
         .build();
@@ -90,68 +99,78 @@ The builder also takes `baseUrl(..)`, `retryDelay(..)` and your own `httpClient(
 | Payments | `payments()`, `charges()`, `refunds()`, `transactions()`, `disputes()` |
 | Routing | `routingPlans()`, `routingPolicy()`, `paymentProviders()`, `paymentProviderConfigs()` |
 | Customers | `customers()` with `addresses()`, `credits()`, `entitlements()`; `paymentMethods()`, `entitlements()` |
+| Wallets | `wallets()` with `transactions()`, `grants()`, `holds()`, `autoTopUp()`; `walletGiftCodes()` |
 | Catalog | `products()` with `prices()` and `features()`; `prices()`, `features()` |
 | Checkout | `checkoutSessions()`, `paymentLinks()` |
 | Billing | `subscriptions()`, `invoices()`, `billingSettings()`, `meters()`, `meterEvents()` |
 | Account | `account()`, `webhooks()`, `reports()`, `search()` |
 
-Packages: `com.hsrcpay` (clients, `Call`, `Page`, exceptions, `Webhook`), `com.hsrcpay.model` (responses, enums and
-the value types you pass in), `com.hsrcpay.param` (request parameters), `com.hsrcpay.service` (the resource APIs)
-and `com.hsrcpay.oauth`. Anything under `com.hsrcpay.internal` is not public API.
+Packages: `com.hsrcpay` (clients, services, `Page`, exceptions, `Webhook`, `OAuth`) and `com.hsrcpay.models`
+(responses, enums and request parameters).
 
-Every method returns a lazy `Call`. Nothing is sent until you run it, and you can adjust one call first:
+A method sends its request at once and returns the result. Pass `RequestOptions` last to adjust one call:
 
 ```java
 Payment payment =
-    client.payments().retrieve("pmt_...").timeout(Duration.ofSeconds(5)).maxRetries(0).execute();
-
-CompletableFuture<Payment> later = client.payments().retrieve("pmt_...").executeAsync();
+    client
+        .payments()
+        .retrieve("pay_...", null, RequestOptions.builder().timeout(Duration.ofSeconds(5)).maxRetries(0).build());
 ```
 
-Lists return a `Page<T>` with `data()`, `total()`, `page()`, `limit()`, `pages()` and `hasNext()`:
+To run calls in the background, use your own executor: `CompletableFuture.supplyAsync(() -> client.payments()
+.retrieve("pay_..."), executor)`.
+
+Lists return a `Page<T>` with `data()`, `total()`, `page()`, `limit()`, `pages()`, `hasNextPage()` and `nextPage()`.
+Iterating a page walks every item of every page:
 
 ```java
-Page<Customer> customers = client.customers().list(ListCustomers.builder().limit(50).build()).execute();
-```
-
-Parameters are immutable and built with `builder(..)`, which takes the required fields. A setter given `null` leaves
-the field out; for the few fields the API lets you clear, the setter documents that `null` is sent. A field this SDK
-does not know yet can be sent with `putExtra(key, value)`.
-
-## Errors
-
-Every exception is an unchecked `HsrcpayException` with a `kind()` and `isRetryable()`:
-
-```java
-try {
-  Payment payment = client.payments().retrieve("pmt_...").execute();
-} catch (HsrcpayApiException e) {
-  if (e.kind() == ErrorKind.NOT_FOUND) {
-    System.out.println("no such payment");
-  } else {
-    // The request id is what support asks for.
-    System.err.println(e.getMessage() + " code=" + e.errorCode() + " request=" + e.requestId());
-  }
-} catch (HsrcpayException e) {
-  // HsrcpayConnectionException, HsrcpayTimeoutException, HsrcpayValidationException, ...
-  System.err.println(e.kind() + ": " + e.getMessage());
+for (Customer customer : client.customers().list(ListCustomersParams.builder().limit(50.0).build())) {
+  System.out.println(customer.id());
 }
 ```
 
-`executeAsync()` futures fail with the same exceptions. A declined card is not an error: `confirm` succeeds and
-`confirmResult().ok()` is `false`.
+Only the fields you set are sent. A setter given `null` sends `null`, which clears the field where the API allows it.
+A missing or invalid field throws a `ValidationException` before anything is sent.
+
+## Wallets
+
+```java
+Wallet wallet =
+    client
+        .wallets()
+        .create(CreateWalletParams.builder().currency(Currency.TRY).customerId("cus_...").build());
+// Add 50.00 TRY. The key makes a repeated call return the first result.
+client.wallets().credit(wallet.id(), CreditWalletParams.builder().amount(5000L).idempotencyKey("welcome-42").build());
+```
+
+Put wallet ids in `walletIds(..)` of a checkout session to let its customer pay with them. Do so only for a customer you
+have signed in: whoever holds the checkout link can spend the wallet.
+
+## Errors
+
+Every exception is an unchecked `HsrcpayException`; `ErrorKind.of(e)` and `ErrorKind.isRetryable(e)` classify it:
+
+```java
+try {
+  client.payments().retrieve("pay_...");
+} catch (NotFoundException e) {
+  System.out.println("no such payment");
+} catch (ApiException e) {
+  // The message ends with the request id, which support asks for.
+  System.err.println(e.getMessage() + " code=" + e.errorCode().orElse("none"));
+} catch (HsrcpayException e) {
+  // ConnectionException, TimeoutException, ValidationException, ...
+  System.err.println(ErrorKind.of(e) + ": " + e.getMessage());
+}
+```
 
 ## Retries and idempotency
 
 A call that fails on the network, times out, or is answered with `429`, `502`, `503` or `504` is sent again with
-exponential backoff (2 retries by default) when repeating it cannot have a second effect:
-
-- every `GET`, `PUT` and `DELETE`, except saving a routing policy, which writes a new version each time;
-- `payments().confirm(..)` when you give it an `.idempotencyKey(..)`. The API honors the key on this endpoint only,
-  so a repeated confirm never charges twice.
-
-Every other `POST` and `PATCH` is sent once. When the API asks to wait longer than 8 seconds (`Retry-After`), the
-call fails at once, with the wait in `HsrcpayApiException.retryAfter()`.
+exponential backoff (2 retries by default) when repeating it cannot have a second effect: every `GET`, `PUT` and
+`DELETE`, and every `POST` the API deduplicates. Such a `POST` carries an `Idempotency-Key`, yours or a random one.
+`PATCH` is sent once. When the API asks to wait longer than 8 seconds (`Retry-After`), the call fails at once, with the
+wait in `ApiException.retryAfter()`.
 
 ## Webhooks
 
@@ -159,13 +178,14 @@ Verify a delivery on the exact bytes you received, before any JSON parsing:
 
 ```java
 // `body` is the raw request body, `signature` the value of the X-Hsrcpay-Signature header.
-WebhookEvent event = Webhook.constructEvent(body, signature, webhookSecret);
-if (event.event().equals("payment.succeeded")) {
-  System.out.println("payment " + event.metadata().subjectId() + " succeeded");
+JsonNode event = Webhook.constructEvent(body, signature, webhookSecret);
+if (event.path("event").asText().equals("payment.succeeded")) {
+  System.out.println("payment " + event.at("/data/object/id").asText() + " succeeded");
 }
 ```
 
-`Webhook.verifySignature(..)` only checks the signature. The scheme has no timestamp, so deduplicate on `event.id()`.
+`Webhook.verifySignature(..)` only checks the signature. Deliveries are retried, so deduplicate on the event `id`. Pass a
+list of secrets while you rotate one.
 
 ## OAuth for plugins
 
@@ -179,34 +199,26 @@ Pkce pkce = Pkce.generate(); // keep pkce.verifier() with the user's session
 URI consent = oauth.authorizeUrl("https://myplugin.example/callback", pkce.challenge(), state);
 
 // On the callback, after checking `state`:
-InstallationToken token = oauth.exchangeCode(code, pkce.verifier(), "https://myplugin.example/callback").execute();
+InstallationToken token = oauth.exchangeCode(code, pkce.verifier(), "https://myplugin.example/callback");
 HsrcpayClient client = HsrcpayClient.withAccessToken(token.accessToken()).build();
 ```
 
 Access tokens live 15 minutes. Trade the refresh token for new ones with `oauth.refresh(..)`, and store the new
 refresh token every time: each one works once.
 
-## Kotlin
-
-The SDK is plain Java with JSpecify nullness annotations, so Kotlin sees non-null and nullable types correctly:
-
-```kotlin
-val client = HsrcpayClient.create(System.getenv("HSRCPAY_API_KEY"))
-val refund = client.refunds().retrieve("re_...").execute()
-// In coroutines: client.refunds().retrieve("re_...").executeAsync().await() (kotlinx-coroutines-jdk8)
-```
-
 ## Compatibility
 
 The API can add fields and enum values at any time. Models ignore fields they do not know, and enums keep an
-unknown value (`PaymentStatus.of("NEW_STATUS")`) instead of failing, so a running integration keeps working.
-Secret values (keys, card numbers, CVVs, webhook secrets, tokens) are masked in every `toString()`.
+unknown value (`PaymentStatus.of("NEW_STATUS")`) instead of failing, so a running integration keeps working. Any field
+of a response can be `null`. Request parameters and OAuth tokens never print their values in `toString()`; responses
+do, so do not log a `WebhookSecret`.
 
 ## Development
 
 ```sh
 ./gradlew build          # format check, Checkstyle, Javadoc and tests
-./gradlew spotlessApply  # format the code
+./gradlew spotlessApply  # format the tests
+HSRCPAY_OPENAPI=openapi.json sdkgen generate   # regenerate src/main
 ```
 
 The tests run against a local mock server, never against the live API. See [CONTRIBUTING.md](CONTRIBUTING.md).
