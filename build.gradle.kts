@@ -14,7 +14,6 @@ repositories {
 
 dependencies {
     api("com.fasterxml.jackson.core:jackson-databind:2.23.0")
-    api("org.jspecify:jspecify:1.0.1")
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -34,13 +33,13 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 tasks.compileJava {
-    options.compilerArgs.add("-Xdoclint:all/protected")
+    options.compilerArgs.add("-Xdoclint:all,-missing")
 }
 
 tasks.javadoc {
     (options as StandardJavadocDocletOptions).apply {
         encoding = "UTF-8"
-        addStringOption("Xdoclint:all", "-quiet")
+        addStringOption("Xdoclint:all,-missing", "-quiet")
         addBooleanOption("Werror", true)
         // -PjavadocLinks=false builds without network access.
         if (providers.gradleProperty("javadocLinks").getOrElse("true").toBoolean()) {
@@ -79,9 +78,14 @@ checkstyle {
     maxWarnings = 0
 }
 
+// src/main is written by sdkgen: the compiler, doclint and the tests check it, not the style tools.
+tasks.checkstyleMain {
+    enabled = false
+}
+
 spotless {
     java {
-        target("src/**/*.java")
+        target("src/test/**/*.java")
         googleJavaFormat("1.36.0")
         removeUnusedImports()
         trimTrailingWhitespace()

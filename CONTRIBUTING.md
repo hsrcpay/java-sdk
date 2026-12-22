@@ -6,34 +6,30 @@ Thanks for helping improve the HSRCPay Java SDK. Please read the [Code of Conduc
 
 - **Tests required.** Bug fixes need a regression test, features need tests. Tests run against the local mock
   server in `src/test/java/com/hsrcpay/testing`, never against the live API or the sandbox.
-- **The API is the contract.** Request and response types mirror the HSRCPay API. The SDK does not copy the API's
-  value rules (minimums, patterns): the API validates and answers clearly.
-- **Never break reading.** Models ignore unknown fields, and string enums extend `ApiEnum` so that a new API value
-  is kept instead of failing.
-- **Keep the dependency list short.** Jackson and JSpecify only. New runtime dependencies need a very good reason.
-- **Document public types and methods.** Javadoc runs with `-Werror`.
-- **Mask secrets.** A type that holds a key, a card number, a CVV, a token or a webhook secret masks it in
-  `toString()`.
+- **Generated code.** Everything under `src/main` is written by [sdkgen](https://github.com/hsrcpay/sdk-generator) from
+  the HSRCPay OpenAPI document and `sdkgen.yaml`; never edit it by hand. A missing feature goes into the generator, the
+  spec, or (for OAuth) `.sdkgen/templates`. The "Regenerate SDK" workflow does this every day.
+- **Never break reading.** Models ignore unknown fields, and enums keep a new API value instead of failing.
+- **Keep the dependency list short.** Jackson only. New runtime dependencies need a very good reason.
 
 ## Development
 
 JDK 21 builds the project (the jar targets Java 17). The Gradle wrapper downloads everything else.
 
 ```sh
-./gradlew spotlessApply  # google-java-format
+./gradlew spotlessApply  # google-java-format, tests only
 ./gradlew build          # format check, Checkstyle, Javadoc and tests
 ./gradlew test -PtestJava=17   # the tests on another installed JDK
+HSRCPAY_OPENAPI=openapi.json sdkgen generate   # regenerate src/main
 ```
 
 ## Layout
 
-- `com.hsrcpay`: the clients, `Call`, `Page`, `Params`, `ApiEnum`, the exceptions and `Webhook`.
-- `com.hsrcpay.internal`: transport, retries, request building and JSON. Not public API.
-- `com.hsrcpay.model`: responses and enums; `com.hsrcpay.param`: request parameters.
-- `com.hsrcpay.service`: one class per API resource. `Refunds` is the smallest complete example.
-- `com.hsrcpay.oauth`: OAuth for installed plugins.
-- `src/test/resources/com/hsrcpay/endpoints.tsv`: the route of every service method. `EndpointsTest` calls every
-  method against the mock server and checks it. Add a row when you add a method.
+- `com.hsrcpay`: the clients, one service per API resource, `Page`, the exceptions, `Webhook` and OAuth.
+- `com.hsrcpay.models`: responses, enums and request parameters.
+- `.sdkgen/templates`: the sources of the OAuth classes.
+- `src/test/resources/com/hsrcpay/endpoints.json`: the request of every service method. `EndpointsTest` calls every
+  method against the mock server and checks it; a method without a row fails.
 
 ## Branching and releases
 

@@ -16,7 +16,6 @@ import java.util.TreeMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import org.jspecify.annotations.Nullable;
 
 /**
  * A local HTTP server for wire tests, on the JDK's built-in server. Replies are served in the order
@@ -28,18 +27,14 @@ public final class MockServer implements AutoCloseable {
 
   /** One received request. */
   public record Recorded(
-      String method,
-      String path,
-      @Nullable String query,
-      Map<String, String> headers,
-      String body) {
+      String method, String path, String query, Map<String, String> headers, String body) {
     /**
      * A header by name, ignoring case.
      *
      * @param name the header name
      * @return the value, or {@code null}
      */
-    public @Nullable String header(String name) {
+    public String header(String name) {
       return headers.get(name.toLowerCase(Locale.ROOT));
     }
   }

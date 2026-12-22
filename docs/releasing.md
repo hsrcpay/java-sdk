@@ -8,7 +8,7 @@ on `main`. Nobody edits the version, tags or publishes by hand.
 1. Pull requests are squash merged into `main` with a Conventional Commit title (`feat: ...`, `fix: ...`,
    `feat!: ...` for a breaking change). CI checks the title.
 2. On every push to `main` the `Release` workflow updates one open pull request, `chore(main): release X.Y.Z`,
-   that bumps the version in `gradle.properties`, `Version.java` and `README.md` and adds the notes to
+   that bumps the version in `gradle.properties`, `HttpTransport.java` and `README.md` and adds the notes to
    `CHANGELOG.md`.
 3. Merging that pull request creates the tag `vX.Y.Z` and the GitHub release. The same workflow run then builds
    and tests the tag again and publishes the signed artifacts to Maven Central
