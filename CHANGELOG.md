@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0-rc.3](https://github.com/hsrcpay/java-sdk/compare/v1.0.0-rc.2...v1.0.0-rc.3) (2026-12-23)
+
+
+### Features
+
+* regenerate from the HSRCPay API 2026-12-19 ([3a67e9c](https://github.com/hsrcpay/java-sdk/commit/3a67e9cd0b3e51401c70ca0a869b0bda327b896a))
+* regenerate from the HSRCPay API 2026-12-19 ([fc18569](https://github.com/hsrcpay/java-sdk/commit/fc185695ac39e52aa8734386ddd8e57e3d15187b))
+
 ## [1.0.0-rc.2](https://github.com/hsrcpay/java-sdk/compare/v1.0.0-rc.1...v1.0.0-rc.2) (2026-12-22)
 
 
