@@ -24,7 +24,9 @@ public final class UpdateInvoiceParamsInvoice extends Params {
         private Builder() {
         }
 
-        /** Sets due_at. Pass null to send an explicit null. */
+        /**
+         * ISO-8601 instant the customer pays by; without it the billing settings decide when the invoice is finalized. A past one makes the invoice overdue as soon as it is open. An invoice that is charged automatically cannot be finalized before it. Pass null to send an explicit null.
+         */
         public Builder dueAt(String dueAt) {
             values.put("due_at", dueAt);
             return this;

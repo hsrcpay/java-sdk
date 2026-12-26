@@ -119,7 +119,7 @@ public final class ProductPricesService {
     }
 
     /**
-     * System actor only. Only unreferenced, non-default prices can be deleted; archive the rest.
+     * Only unreferenced, non-default prices can be deleted; archive the rest.
      *
      * <p>{@code DELETE /v1/products/{id}/prices/{price_id}}
      */

@@ -6,10 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.hsrcpay.models.AccountRequirementListResult;
 import com.hsrcpay.models.CardData;
+import com.hsrcpay.models.CardLookupParams;
 import com.hsrcpay.models.CreateCustomerParams;
 import com.hsrcpay.models.Customer;
 import com.hsrcpay.models.ListCustomersParams;
+import com.hsrcpay.models.RetrievePaymentParams;
 import com.hsrcpay.models.UpdateCustomerParams;
 import com.hsrcpay.testing.MockServer;
 import java.time.Duration;
@@ -188,6 +191,56 @@ class ClientTest {
         .customers()
         .retrieve("cus_1", null, RequestOptions.builder().onResponse(info::set).build());
     assertEquals("req_1", info.get().requestId());
+  }
+
+  @Test
+  void aFalseFlagIsSent() {
+    server.data("{\"id\":\"pay_1\"}");
+    client
+        .payments()
+        .retrieve("pay_1", RetrievePaymentParams.builder().includeCharges(false).build());
+    assertEquals("include_charges=false", server.only().query());
+  }
+
+  @Test
+  void aNullClearsACustomerField() {
+    server.data(CUSTOMER);
+    client.customers().update("cus_1", UpdateCustomerParams.builder().phone(null).build());
+    assertEquals("{\"phone\":null}", server.only().body());
+  }
+
+  @Test
+  void aFullCardNumberIsRefusedWithoutRepeatingIt() {
+    CardLookupParams params = CardLookupParams.builder().bin("4242424242424242").build();
+    ValidationException error =
+        assertThrows(ValidationException.class, () -> client.payments().lookupCard(params));
+    assertTrue(error.getMessage().contains("bin: must match"), error.getMessage());
+    assertFalse(error.toString().contains("4242"), error.toString());
+    assertTrue(server.requests().isEmpty());
+  }
+
+  @Test
+  void readsTheRequirementsOfAnAccount() {
+    String fields =
+        "\"id\":\"req_1\",\"account_id\":\"acc_1\",\"kind\":\"company_documents\",\"kyc\":true,"
+            + "\"subject\":{\"type\":\"account\",\"id\":\"acc_1\"},\"asks\":[\"registration\"],"
+            + "\"effects\":[{\"id\":\"eff_1\",\"stop\":\"payments.create\",\"when\":null,"
+            + "\"from\":\"2026-07-13T09:09:18.120Z\",\"in_force\":false}],\"status\":\"open\"";
+    server.data("[{" + fields + ",\"can_submit\":true}]");
+    server.data(
+        "{"
+            + fields
+            + ",\"can_submit\":true,\"documents\":[{\"id\":\"doc_1\",\"size_bytes\":42}]}");
+    server.data("{" + fields.replace("open", "pending_review") + "}");
+
+    AccountRequirementsService requirements = client.account().requirements();
+    AccountRequirementListResult listed = requirements.list("acc_1").get(0);
+    assertEquals("company_documents", listed.kind());
+    assertEquals("payments.create", listed.effects().get(0).stop());
+    assertTrue(listed.canSubmit());
+    assertEquals(42, requirements.retrieve("acc_1", "req_1").documents().get(0).sizeBytes());
+    assertEquals("pending_review", requirements.submit("acc_1", "req_1").status());
+    assertTrue(server.last().header("Idempotency-Key").startsWith("hsrc_"));
   }
 
   @Test

@@ -48,26 +48,26 @@ public final class CreatePaymentLinkParams extends Params {
             return this;
         }
 
-        /** Sets fixed_amount. */
-        public Builder fixedAmount(Object fixedAmount) {
+        /** Minor units as a string of digits, greater than 0, e.g. "1000". */
+        public Builder fixedAmount(String fixedAmount) {
             values.put("fixed_amount", fixedAmount);
             return this;
         }
 
-        /** Sets customer_input_min. */
-        public Builder customerInputMin(Object customerInputMin) {
+        /** Minor units as a string of digits, e.g. "1000". */
+        public Builder customerInputMin(String customerInputMin) {
             values.put("customer_input_min", customerInputMin);
             return this;
         }
 
-        /** Sets customer_input_max. */
-        public Builder customerInputMax(Object customerInputMax) {
+        /** Minor units as a string of digits, greater than 0, e.g. "1000". */
+        public Builder customerInputMax(String customerInputMax) {
             values.put("customer_input_max", customerInputMax);
             return this;
         }
 
-        /** Sets customer_input_preset. */
-        public Builder customerInputPreset(Object customerInputPreset) {
+        /** Minor units as a string of digits, greater than 0, e.g. "1000". */
+        public Builder customerInputPreset(String customerInputPreset) {
             values.put("customer_input_preset", customerInputPreset);
             return this;
         }
@@ -102,7 +102,7 @@ public final class CreatePaymentLinkParams extends Params {
             return this;
         }
 
-        /** Sets expires_at. Pass null to send an explicit null. */
+        /** ISO-8601 instant in UTC (Z), in the future. Pass null to send an explicit null. */
         public Builder expiresAt(String expiresAt) {
             values.put("expires_at", expiresAt);
             return this;

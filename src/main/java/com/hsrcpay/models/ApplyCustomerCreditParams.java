@@ -30,8 +30,8 @@ public final class ApplyCustomerCreditParams extends Params {
             return this;
         }
 
-        /** Sets max_amount. */
-        public Builder maxAmount(Object maxAmount) {
+        /** Minor units. */
+        public Builder maxAmount(long maxAmount) {
             values.put("max_amount", maxAmount);
             return this;
         }

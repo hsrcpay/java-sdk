@@ -91,19 +91,19 @@ public final class ListCustomersParams extends Params {
         }
 
         /** true only guest customers, false only registered ones. */
-        public Builder guest(String guest) {
+        public Builder guest(BooleanText guest) {
             values.put("guest", guest);
             return this;
         }
 
         /** true only customers with a live subscription (ACTIVE, TRIALING, PAST_DUE), false only those without. */
-        public Builder hasActiveSubscription(String hasActiveSubscription) {
+        public Builder hasActiveSubscription(BooleanText hasActiveSubscription) {
             values.put("has_active_subscription", hasActiveSubscription);
             return this;
         }
 
         /** true adds stats to every customer. */
-        public Builder includeStats(String includeStats) {
+        public Builder includeStats(boolean includeStats) {
             values.put("include_stats", includeStats);
             return this;
         }

@@ -24,7 +24,7 @@ public final class UpdateCustomerParams extends Params {
         private Builder() {
         }
 
-        /** Sets name. */
+        /** Sets name. Pass null to send an explicit null. */
         public Builder name(String name) {
             values.put("name", name);
             return this;
@@ -36,37 +36,13 @@ public final class UpdateCustomerParams extends Params {
             return this;
         }
 
-        /** Sets phone. */
+        /** Sets phone. Pass null to send an explicit null. */
         public Builder phone(String phone) {
             values.put("phone", phone);
             return this;
         }
 
-        /** Sets address. */
-        public Builder address(String address) {
-            values.put("address", address);
-            return this;
-        }
-
-        /** Sets city. */
-        public Builder city(String city) {
-            values.put("city", city);
-            return this;
-        }
-
-        /** Sets state. */
-        public Builder state(String state) {
-            values.put("state", state);
-            return this;
-        }
-
-        /** Sets zip. */
-        public Builder zip(String zip) {
-            values.put("zip", zip);
-            return this;
-        }
-
-        /** Sets country. */
+        /** Sets country. Pass null to send an explicit null. */
         public Builder country(String country) {
             values.put("country", country);
             return this;

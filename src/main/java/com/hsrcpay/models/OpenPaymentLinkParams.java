@@ -24,9 +24,7 @@ public final class OpenPaymentLinkParams extends Params {
         private Builder() {
         }
 
-        /**
-         * Hosted checkout app origin (e.g. http://localhost:3065). Optional when backend CHECKOUT_SESSION_URL is set.
-         */
+        /** Origin of the hosted checkout app to build the checkout link with. Leave out to use the default checkout. */
         public Builder checkoutBaseUrl(String checkoutBaseUrl) {
             values.put("checkout_base_url", checkoutBaseUrl);
             return this;

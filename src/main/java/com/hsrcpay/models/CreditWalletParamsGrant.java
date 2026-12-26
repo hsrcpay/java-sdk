@@ -30,7 +30,7 @@ public final class CreditWalletParamsGrant extends Params {
             return this;
         }
 
-        /** Sets expires_at. */
+        /** ISO-8601 instant. */
         public Builder expiresAt(String expiresAt) {
             values.put("expires_at", expiresAt);
             return this;

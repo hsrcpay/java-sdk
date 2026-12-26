@@ -12,7 +12,8 @@ subscriptions, invoices and webhooks with typed requests and responses, built-in
 - Java 17 or newer, Kotlin friendly. One dependency: Jackson. HTTP uses the JDK's `java.net.http.HttpClient`.
 
 The client code is generated from the HSRCPay OpenAPI document with
-[sdkgen](https://github.com/hsrcpay/sdk-generator). Coming from `1.0.0-rc.1`? See [UPGRADING.md](UPGRADING.md).
+[sdkgen](https://github.com/hsrcpay/sdk-generator). Coming from an earlier release candidate? See
+[UPGRADING.md](UPGRADING.md).
 
 ## Install
 
@@ -103,7 +104,10 @@ The builder also takes `baseUrl(..)`, `retryDelay(..)` and your own `httpClient(
 | Catalog | `products()` with `prices()` and `features()`; `prices()`, `features()` |
 | Checkout | `checkoutSessions()`, `paymentLinks()` |
 | Billing | `subscriptions()`, `invoices()`, `billingSettings()`, `meters()`, `meterEvents()` |
-| Account | `account()`, `webhooks()`, `reports()`, `search()` |
+| Account | `account()` with `requirements()`; `webhooks()`, `reports()`, `search()` |
+
+`payments().lookupCard(..)` takes the first 6 to 8 digits of a card number and returns the card facts and installment
+counts. A full card number is refused before anything is sent.
 
 Packages: `com.hsrcpay` (clients, services, `Page`, exceptions, `Webhook`, `OAuth`) and `com.hsrcpay.models`
 (responses, enums and request parameters).

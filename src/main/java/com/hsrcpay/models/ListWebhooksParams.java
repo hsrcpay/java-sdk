@@ -31,7 +31,7 @@ public final class ListWebhooksParams extends Params {
         }
 
         /** true adds stats: the success rate of the last 24 hours and the failed deliveries waiting for a retry. */
-        public Builder includeStats(String includeStats) {
+        public Builder includeStats(boolean includeStats) {
             values.put("include_stats", includeStats);
             return this;
         }

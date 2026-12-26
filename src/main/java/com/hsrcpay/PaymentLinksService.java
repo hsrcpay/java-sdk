@@ -79,7 +79,7 @@ public final class PaymentLinksService {
     }
 
     /**
-     * Patch payment link fields. All fields are optional.
+     * Patch payment link fields. A field left out keeps its value. null in customer_input_min or customer_input_max removes that limit; a CUSTOMER_INPUT link keeps at least one of them.
      *
      * <p>{@code PATCH /v1/payment-links/{id}}
      */

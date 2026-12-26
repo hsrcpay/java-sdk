@@ -25,7 +25,7 @@ public final class RetrieveCustomerParams extends Params {
         }
 
         /** true adds stats to the customer. */
-        public Builder includeStats(String includeStats) {
+        public Builder includeStats(boolean includeStats) {
             values.put("include_stats", includeStats);
             return this;
         }

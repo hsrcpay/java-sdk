@@ -48,14 +48,14 @@ public final class CreateInvoiceParamsLine extends Params {
             return this;
         }
 
-        /** Sets unit_amount. Pass null to send an explicit null. */
-        public Builder unitAmount(Object unitAmount) {
+        /** Minor units. Pass null to send an explicit null. */
+        public Builder unitAmount(Long unitAmount) {
             values.put("unit_amount", unitAmount);
             return this;
         }
 
-        /** Sets amount. Required. */
-        public Builder amount(Object amount) {
+        /** Minor units. Required. */
+        public Builder amount(long amount) {
             values.put("amount", amount);
             return this;
         }
@@ -84,14 +84,18 @@ public final class CreateInvoiceParamsLine extends Params {
             return this;
         }
 
-        /** Sets period_start. Pass null to send an explicit null. */
-        public Builder periodStart(Object periodStart) {
+        /**
+         * ISO-8601 instant. Start of the period the line covers; shown on the invoice. Pass null to send an explicit null.
+         */
+        public Builder periodStart(String periodStart) {
             values.put("period_start", periodStart);
             return this;
         }
 
-        /** Sets period_end. Pass null to send an explicit null. */
-        public Builder periodEnd(Object periodEnd) {
+        /**
+         * ISO-8601 instant. End of the period the line covers, not before period_start. Pass null to send an explicit null.
+         */
+        public Builder periodEnd(String periodEnd) {
             values.put("period_end", periodEnd);
             return this;
         }

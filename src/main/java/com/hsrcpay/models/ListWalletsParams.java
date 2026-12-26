@@ -49,7 +49,7 @@ public final class ListWalletsParams extends Params {
         }
 
         /** Sets include_archived. */
-        public Builder includeArchived(String includeArchived) {
+        public Builder includeArchived(boolean includeArchived) {
             values.put("include_archived", includeArchived);
             return this;
         }
