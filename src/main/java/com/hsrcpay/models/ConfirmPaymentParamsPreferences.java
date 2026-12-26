@@ -40,7 +40,7 @@ public final class ConfirmPaymentParamsPreferences extends Params {
         }
 
         /** Sets card. */
-        public Builder card(CreatePaymentParamsPreferencesCard card) {
+        public Builder card(ConfirmPaymentParamsPreferencesCard card) {
             values.put("card", card);
             return this;
         }

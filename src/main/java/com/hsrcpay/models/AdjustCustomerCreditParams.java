@@ -30,8 +30,8 @@ public final class AdjustCustomerCreditParams extends Params {
             return this;
         }
 
-        /** Sets amount. Required. */
-        public Builder amount(Object amount) {
+        /** Minor units; negative takes credit away. Required. */
+        public Builder amount(long amount) {
             values.put("amount", amount);
             return this;
         }

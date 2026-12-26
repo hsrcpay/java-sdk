@@ -45,7 +45,7 @@ public final class ListPaymentProviderConfigsParams extends Params {
         /**
          * true adds stats from the account's charges: success_rate and p50_latency_ms (last 24 hours, latency only for charges without a customer step) and timeouts_1h (failed charges the provider never answered, last hour).
          */
-        public Builder includeStats(String includeStats) {
+        public Builder includeStats(boolean includeStats) {
             values.put("include_stats", includeStats);
             return this;
         }

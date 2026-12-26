@@ -9,22 +9,22 @@ import java.util.List;
 import java.util.Objects;
 
 /** Same as account_id: true sandbox providers only, false production only. Not with account_id. */
-public final class RetrievePaymentProviderParamsSandboxMode {
-    public static final RetrievePaymentProviderParamsSandboxMode TRUE = new RetrievePaymentProviderParamsSandboxMode("true");
-    public static final RetrievePaymentProviderParamsSandboxMode FALSE = new RetrievePaymentProviderParamsSandboxMode("false");
+public final class BooleanText {
+    public static final BooleanText TRUE = new BooleanText("true");
+    public static final BooleanText FALSE = new BooleanText("false");
 
     private static final List<String> KNOWN = List.of("true", "false");
 
     private final String value;
 
-    private RetrievePaymentProviderParamsSandboxMode(String value) {
+    private BooleanText(String value) {
         this.value = Objects.requireNonNull(value, "value");
     }
 
     /** The value for a wire string, known or not. */
     @JsonCreator
-    public static RetrievePaymentProviderParamsSandboxMode of(String value) {
-        return new RetrievePaymentProviderParamsSandboxMode(value);
+    public static BooleanText of(String value) {
+        return new BooleanText(value);
     }
 
     /** The wire string. */
@@ -40,7 +40,7 @@ public final class RetrievePaymentProviderParamsSandboxMode {
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof RetrievePaymentProviderParamsSandboxMode that && value.equals(that.value);
+        return other instanceof BooleanText that && value.equals(that.value);
     }
 
     @Override

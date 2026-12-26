@@ -1,3 +1,22 @@
+# Upgrading from 1.0.0-rc.3
+
+| Before | Now |
+|---|---|
+| `Object` amounts on `checkoutSessions().updateAmount`, customer credits (`maxAmount` on apply), pending invoice items and invoice lines (also `unitAmount`) | integers in minor units: `amount(500L)` |
+| `Object` for `fixedAmount`, `customerInputMin`, `customerInputMax`, `customerInputPreset` on payment links | `String` of digits: `fixedAmount("2900")` |
+| `address`, `city`, `state`, `zip` on `UpdateCustomerParams` | removed; use `customers().addresses()` |
+| `Object` for `periodStart`, `periodEnd` on invoice lines and `billingCycleAnchor` on subscriptions | `String`, an ISO 8601 instant |
+| `CreatePaymentParamsPreferencesCard` in the preferences of a confirmation | `ConfirmPaymentParamsPreferencesCard` |
+| A flag set to `false` is left out of the query | it is sent as `false` |
+| `includeStats("true")`, `includeArchived("true")` | `includeStats(true)`, `includeArchived(true)` |
+| `guest("true")`, `hasActiveSubscription("true")` on `ListCustomersParams` | `guest(BooleanText.TRUE)`, `hasActiveSubscription(BooleanText.TRUE)` |
+| `RetrievePaymentProviderParamsSandboxMode` | `BooleanText` |
+| `account().update(...)` returns `Account` | returns `AccountUpdateResult`, without the requirement fields |
+
+On `customers().update`, `null` clears `name`, `phone` and `country`; on `paymentLinks().update` it removes
+`customerInputMin` or `customerInputMax`. `account().retrieve` also returns `requirementsStatus`, `requirements` and `partnerSuspension`. New methods:
+`payments().lookupCard` and `account().requirements().list`, `retrieve` and `submit`.
+
 # Upgrading from 1.0.0-rc.1
 
 The SDK is now generated from the HSRCPay OpenAPI document with sdkgen. It covers the current API, including customer

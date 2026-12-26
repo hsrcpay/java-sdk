@@ -73,8 +73,10 @@ public final class CreateSubscriptionParams extends Params {
             return this;
         }
 
-        /** Sets billing_cycle_anchor. Pass null to send an explicit null. */
-        public Builder billingCycleAnchor(Object billingCycleAnchor) {
+        /**
+         * ISO-8601 instant renewals are aligned to: in the future, at most one billing interval from now, not with a trial. The first, shorter period is billed pro rata. Pass null to send an explicit null.
+         */
+        public Builder billingCycleAnchor(String billingCycleAnchor) {
             values.put("billing_cycle_anchor", billingCycleAnchor);
             return this;
         }

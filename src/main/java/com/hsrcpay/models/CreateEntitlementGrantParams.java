@@ -54,13 +54,13 @@ public final class CreateEntitlementGrantParams extends Params {
             return this;
         }
 
-        /** Sets starts_at. Pass null to send an explicit null. */
+        /** ISO-8601 instant. Pass null to send an explicit null. */
         public Builder startsAt(String startsAt) {
             values.put("starts_at", startsAt);
             return this;
         }
 
-        /** Sets expires_at. Pass null to send an explicit null. */
+        /** ISO-8601 instant. Pass null to send an explicit null. */
         public Builder expiresAt(String expiresAt) {
             values.put("expires_at", expiresAt);
             return this;

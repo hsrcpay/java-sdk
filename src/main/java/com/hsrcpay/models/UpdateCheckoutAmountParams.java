@@ -25,7 +25,7 @@ public final class UpdateCheckoutAmountParams extends Params {
         }
 
         /** Required when amount_mode is CUSTOMER_INPUT. Must be within min/max bounds. Required. */
-        public Builder amount(Object amount) {
+        public Builder amount(long amount) {
             values.put("amount", amount);
             return this;
         }

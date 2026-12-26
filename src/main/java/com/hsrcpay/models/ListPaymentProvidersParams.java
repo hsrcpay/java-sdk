@@ -31,7 +31,7 @@ public final class ListPaymentProvidersParams extends Params {
         }
 
         /** Same as account_id: true sandbox providers only, false production only. Not with account_id. */
-        public Builder sandboxMode(RetrievePaymentProviderParamsSandboxMode sandboxMode) {
+        public Builder sandboxMode(BooleanText sandboxMode) {
             values.put("sandbox_mode", sandboxMode);
             return this;
         }

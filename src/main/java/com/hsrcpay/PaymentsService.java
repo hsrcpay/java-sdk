@@ -5,6 +5,8 @@ package com.hsrcpay;
 
 import com.hsrcpay.models.ApplyWalletPaymentParams;
 import com.hsrcpay.models.AvailablePaymentMethods;
+import com.hsrcpay.models.CardLookup;
+import com.hsrcpay.models.CardLookupParams;
 import com.hsrcpay.models.ConfirmPaymentParams;
 import com.hsrcpay.models.ContinuePaymentParams;
 import com.hsrcpay.models.CreatePaymentParams;
@@ -313,5 +315,25 @@ public final class PaymentsService {
     /** {@link #timeline} without arguments. */
     public PaymentTimeline timeline(String paymentId) {
         return timeline(paymentId, null, null);
+    }
+
+    /**
+     * Card facts of a BIN (brand, network, funding, issuer, domestic or international) and the installment counts a route can pay with it for an amount, before the card is entered in full. Nothing is stored and no card data is sent. A hint only: prepare and confirm decide again on the full card, so an installment count missing there is refused.
+     *
+     * <p>{@code POST /v1/payments/card_lookup}
+     */
+    public CardLookup lookupCard(CardLookupParams params, RequestOptions options) {
+        Request request = Request.to("POST", "/v1/payments/card_lookup")
+                .params(params, "CardLookupParams", "payments.lookupCard params")
+                .query("account_id")
+                .emptyBody()
+                .idempotent()
+                .build();
+        return http.data(request, options, HttpTransport.type(CardLookup.class));
+    }
+
+    /** {@link #lookupCard} with the client's options. */
+    public CardLookup lookupCard(CardLookupParams params) {
+        return lookupCard(params, null);
     }
 }

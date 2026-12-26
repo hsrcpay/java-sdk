@@ -48,8 +48,8 @@ public final class AddPendingInvoiceItemParams extends Params {
             return this;
         }
 
-        /** Sets amount. Required. */
-        public Builder amount(Object amount) {
+        /** Minor units. Required. */
+        public Builder amount(long amount) {
             values.put("amount", amount);
             return this;
         }
@@ -60,7 +60,7 @@ public final class AddPendingInvoiceItemParams extends Params {
             return this;
         }
 
-        /** Sets occurred_at. */
+        /** ISO-8601 instant. */
         public Builder occurredAt(String occurredAt) {
             values.put("occurred_at", occurredAt);
             return this;

@@ -4,6 +4,7 @@
 package com.hsrcpay;
 
 import com.hsrcpay.models.Account;
+import com.hsrcpay.models.AccountUpdateResult;
 import com.hsrcpay.models.UpdateAccountParams;
 
 /** The account API. */
@@ -13,6 +14,7 @@ public final class AccountService {
     private final AccountActivityService activity;
     private final AccountBrandingService branding;
     private final CheckoutConfigurationsService checkoutConfiguration;
+    private final AccountRequirementsService requirements;
 
     AccountService(HttpTransport http) {
         this.http = http;
@@ -20,6 +22,7 @@ public final class AccountService {
         this.activity = new AccountActivityService(http);
         this.branding = new AccountBrandingService(http);
         this.checkoutConfiguration = new CheckoutConfigurationsService(http);
+        this.requirements = new AccountRequirementsService(http);
     }
 
     /** The account.settings API. */
@@ -40,6 +43,11 @@ public final class AccountService {
     /** The account.checkout_configuration API. */
     public CheckoutConfigurationsService checkoutConfiguration() {
         return checkoutConfiguration;
+    }
+
+    /** The account.requirements API. */
+    public AccountRequirementsService requirements() {
+        return requirements;
     }
 
     /**
@@ -63,21 +71,21 @@ public final class AccountService {
      *
      * <p>{@code PUT /v1/accounts/{id}}
      */
-    public Account update(String accountId, UpdateAccountParams params, RequestOptions options) {
+    public AccountUpdateResult update(String accountId, UpdateAccountParams params, RequestOptions options) {
         Request request = Request.to("PUT", "/v1/accounts/" + Request.pathParam(accountId, "accountId"))
                 .params(params, "UpdateAccountParams", "account.update params")
                 .emptyBody()
                 .build();
-        return http.data(request, options, HttpTransport.type(Account.class));
+        return http.data(request, options, HttpTransport.type(AccountUpdateResult.class));
     }
 
     /** {@link #update} with the client's options. */
-    public Account update(String accountId, UpdateAccountParams params) {
+    public AccountUpdateResult update(String accountId, UpdateAccountParams params) {
         return update(accountId, params, null);
     }
 
     /** {@link #update} without arguments. */
-    public Account update(String accountId) {
+    public AccountUpdateResult update(String accountId) {
         return update(accountId, null, null);
     }
 

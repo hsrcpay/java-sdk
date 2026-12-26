@@ -168,7 +168,7 @@ public final class ListPaymentsParams extends Params {
             return this;
         }
 
-        /** When true, embed routing_plans (core shape) on each payment. */
+        /** When true, embed routing_plans on each payment. */
         public Builder includeRoutingPlans(boolean includeRoutingPlans) {
             values.put("include_routing_plans", includeRoutingPlans);
             return this;

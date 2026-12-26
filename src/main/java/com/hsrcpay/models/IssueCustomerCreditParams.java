@@ -30,8 +30,8 @@ public final class IssueCustomerCreditParams extends Params {
             return this;
         }
 
-        /** Sets amount. Required. */
-        public Builder amount(Object amount) {
+        /** Minor units. Required. */
+        public Builder amount(long amount) {
             values.put("amount", amount);
             return this;
         }

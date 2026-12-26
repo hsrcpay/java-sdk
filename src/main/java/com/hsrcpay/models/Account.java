@@ -5,6 +5,7 @@ package com.hsrcpay.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -22,6 +23,9 @@ import java.util.Map;
  * @param createdAt created_at
  * @param updatedAt updated_at
  * @param object object
+ * @param requirementsStatus restricted: a requirement stops something of the whole account now. attention_required: at least one requirement is not closed. clear: none.
+ * @param requirements Requirements that are not accepted or canceled, oldest first.
+ * @param partnerSuspension The partner of the account stopped new payments: of this account, or of its whole workspace. Renewals wait; refunds and payments already running go on. Only the partner or HSRCPay lifts it. (may be null)
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record Account(
@@ -36,6 +40,9 @@ public record Account(
         @JsonProperty("platform_billing_currency") String platformBillingCurrency,
         @JsonProperty("created_at") String createdAt,
         @JsonProperty("updated_at") String updatedAt,
-        @JsonProperty("object") String object
+        @JsonProperty("object") String object,
+        @JsonProperty("requirements_status") AccountRequirementsStatus requirementsStatus,
+        @JsonProperty("requirements") List<AccountRequirement> requirements,
+        @JsonProperty("partner_suspension") AccountPartnerSuspension partnerSuspension
 ) {
 }

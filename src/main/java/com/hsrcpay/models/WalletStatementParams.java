@@ -24,13 +24,13 @@ public final class WalletStatementParams extends Params {
         private Builder() {
         }
 
-        /** Sets from. */
+        /** ISO-8601 instant. */
         public Builder from(String from) {
             values.put("from", from);
             return this;
         }
 
-        /** Sets to. */
+        /** ISO-8601 instant. */
         public Builder to(String to) {
             values.put("to", to);
             return this;
