@@ -33,7 +33,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /** Sends requests: headers, retries with backoff, idempotency keys and error decoding. */
 final class HttpTransport {
-    static final String VERSION = "1.0.0-rc.3"; // x-release-please-version
+    static final String VERSION = "1.0.0-rc.4"; // x-release-please-version
     static final String DEFAULT_BASE_URL = "https://api.hsrcpay.com";
     static final String API_VERSION = "2026-12-19";
     static final Duration DEFAULT_TIMEOUT = Duration.ofMillis(30000);
