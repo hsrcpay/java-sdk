@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.0.0-rc.4](https://github.com/hsrcpay/java-sdk/compare/v1.0.0-rc.3...v1.0.0-rc.4) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* the parameters follow the API, see UPGRADING.md.
+    - UpdateCustomerParams has no address, city, state and zip any more. Use the customer addresses calls.
+    - Amounts of checkout sessions, customer credits, pending invoice items and invoice lines are integers.
+    - Payment link amounts are text of digits.
+    - Invoice line periods and billingCycleAnchor are ISO 8601 text.
+    - includeStats and includeArchived are boolean. guest and hasActiveSubscription are BooleanText.
+    - RetrievePaymentProviderParamsSandboxMode is now BooleanText.
+    - Updating an account returns AccountUpdateResult. The card preferences of a confirmation have their own type.
+    - A query flag set to false is sent. It was left out before.
+
+### Features
+
+* account requirements, card lookup, typed amounts and false query flags ([#8](https://github.com/hsrcpay/java-sdk/issues/8)) ([100741b](https://github.com/hsrcpay/java-sdk/commit/100741bdfba4bff29d41009835a8650b69e39dbe))
+
 ## [1.0.0-rc.3](https://github.com/hsrcpay/java-sdk/compare/v1.0.0-rc.2...v1.0.0-rc.3) (2026-12-23)
 
 

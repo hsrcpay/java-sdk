@@ -21,7 +21,7 @@ Gradle (Kotlin DSL):
 
 <!-- x-release-please-start-version -->
 ```kotlin
-implementation("com.hsrcpay:hsrcpay-java:1.0.0-rc.3")
+implementation("com.hsrcpay:hsrcpay-java:1.0.0-rc.4")
 ```
 
 Maven:
@@ -30,7 +30,7 @@ Maven:
 <dependency>
   <groupId>com.hsrcpay</groupId>
   <artifactId>hsrcpay-java</artifactId>
-  <version>1.0.0-rc.3</version>
+  <version>1.0.0-rc.4</version>
 </dependency>
 ```
 <!-- x-release-please-end -->
