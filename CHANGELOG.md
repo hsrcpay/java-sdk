@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.0-rc.5](https://github.com/hsrcpay/java-sdk/compare/v1.0.0-rc.4...v1.0.0-rc.5) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* ConnectionToken and the actor type CONNECTOR ([#11](https://github.com/hsrcpay/java-sdk/issues/11))
+
+### Features
+
+* ConnectionToken and the actor type CONNECTOR ([#11](https://github.com/hsrcpay/java-sdk/issues/11)) ([7bc0922](https://github.com/hsrcpay/java-sdk/commit/7bc09228c29dfb216018d3cef011023f416196e8))
+
 ## [1.0.0-rc.4](https://github.com/hsrcpay/java-sdk/compare/v1.0.0-rc.3...v1.0.0-rc.4) (2026-12-26)
 
 
