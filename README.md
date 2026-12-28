@@ -203,7 +203,7 @@ Pkce pkce = Pkce.generate(); // keep pkce.verifier() with the user's session
 URI consent = oauth.authorizeUrl("https://myplugin.example/callback", pkce.challenge(), state);
 
 // On the callback, after checking `state`:
-InstallationToken token = oauth.exchangeCode(code, pkce.verifier(), "https://myplugin.example/callback");
+ConnectionToken token = oauth.exchangeCode(code, pkce.verifier(), "https://myplugin.example/callback");
 HsrcpayClient client = HsrcpayClient.withAccessToken(token.accessToken()).build();
 ```
 

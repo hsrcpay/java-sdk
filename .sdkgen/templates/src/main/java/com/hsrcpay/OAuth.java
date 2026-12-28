@@ -22,7 +22,7 @@ import java.util.StringJoiner;
  * Pkce pkce = Pkce.generate();
  * URI consent = oauth.authorizeUrl(redirectUri, pkce.challenge(), state);
  * // the merchant approves; your redirect URI receives ?code=...&state=...
- * InstallationToken token = oauth.exchangeCode(code, pkce.verifier(), redirectUri);
+ * ConnectionToken token = oauth.exchangeCode(code, pkce.verifier(), redirectUri);
  * HsrcpayClient client = HsrcpayClient.withAccessToken(token.accessToken()).build();
  * }</pre>
  *
@@ -110,7 +110,7 @@ public final class OAuth {
    * @param redirectUri the same redirect URI as in the authorize URL
    * @return the tokens
    */
-  public InstallationToken exchangeCode(
+  public ConnectionToken exchangeCode(
       String code, String codeVerifier, String redirectUri) {
     Map<String, Object> body = clientBody("authorization_code");
     body.put("code", code);
@@ -126,7 +126,7 @@ public final class OAuth {
    * @param refreshToken the refresh token
    * @return the tokens
    */
-  public InstallationToken refresh(String refreshToken) {
+  public ConnectionToken refresh(String refreshToken) {
     Map<String, Object> body = clientBody("refresh_token");
     body.put("refresh_token", refreshToken);
     return token(body);
@@ -147,9 +147,9 @@ public final class OAuth {
     transport.none(request("/v1/oauth/revoke", body), null);
   }
 
-  private InstallationToken token(Map<String, Object> body) {
+  private ConnectionToken token(Map<String, Object> body) {
     return transport.data(
-        request("/v1/oauth/token", body), null, HttpTransport.type(InstallationToken.class));
+        request("/v1/oauth/token", body), null, HttpTransport.type(ConnectionToken.class));
   }
 
   /** Codes and refresh tokens work once, so a call is never repeated. */

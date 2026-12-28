@@ -18,9 +18,9 @@ import org.junit.jupiter.api.Test;
 
 class OAuthTest {
   private static final String TOKEN =
-      "{\"success\":true,\"data\":{\"object\":\"installation_token\",\"access_token\":\"eyJ.a.b\","
+      "{\"success\":true,\"data\":{\"object\":\"connection_token\",\"access_token\":\"eyJ.a.b\","
           + "\"token_type\":\"Bearer\",\"expires_in\":900,\"refresh_token\":\"rt_secret\","
-          + "\"installation_id\":\"inst_1\",\"accounts\":[{\"account_id\":\"acc_1\","
+          + "\"connection_id\":\"con_1\",\"accounts\":[{\"account_id\":\"acc_1\","
           + "\"permissions\":{\"payments\":[\"read\",\"write\"]}}]}}";
 
   private MockServer server;
@@ -75,11 +75,11 @@ class OAuthTest {
   @Test
   void exchangesACodeWithoutABearerToken() throws Exception {
     server.reply(200, TOKEN);
-    InstallationToken token = oauth.exchangeCode("code_1", "verifier_1", "https://app.example/cb");
+    ConnectionToken token = oauth.exchangeCode("code_1", "verifier_1", "https://app.example/cb");
 
     assertEquals("eyJ.a.b", token.accessToken());
     assertEquals(900, token.expiresIn());
-    assertEquals("inst_1", token.installationId());
+    assertEquals("con_1", token.connectionId());
     assertEquals(
         Map.of("payments", List.of("read", "write")), token.accounts().get(0).permissions());
     assertFalse(token.toString().contains("eyJ.a.b"));
