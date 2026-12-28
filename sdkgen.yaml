@@ -545,7 +545,7 @@ targets:
       extra_templates:
         - src/main/java/com/hsrcpay/OAuth.java
         - src/main/java/com/hsrcpay/Pkce.java
-        - src/main/java/com/hsrcpay/InstallationToken.java
-        - src/main/java/com/hsrcpay/InstallationAccount.java
+        - src/main/java/com/hsrcpay/ConnectionToken.java
+        - src/main/java/com/hsrcpay/ConnectionAccount.java
     # The Gradle files hold the publishing setup and the development tools.
     keep: [build.gradle.kts, settings.gradle.kts, gradle.properties, README.md, UPGRADING.md, src/test, config, docs, gradle, CHANGELOG.md, LICENSE, .github, release-please-config.json, .release-please-manifest.json]

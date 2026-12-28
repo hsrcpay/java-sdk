@@ -18,7 +18,7 @@ import java.util.Random;
  * Pkce pkce = Pkce.generate();
  * URI url = oauth.authorizeUrl(redirectUri, pkce.challenge(), state);
  * // later, on the redirect:
- * InstallationToken token = oauth.exchangeCode(code, pkce.verifier(), redirectUri);
+ * ConnectionToken token = oauth.exchangeCode(code, pkce.verifier(), redirectUri);
  * }</pre>
  *
  * @param verifier the code verifier, 43 URL-safe characters
