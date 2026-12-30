@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-rc.6](https://github.com/hsrcpay/java-sdk/compare/v1.0.0-rc.5...v1.0.0-rc.6) (2026-12-30)
+
+
+### Features
+
+* unknown outcomes, longer payment timeouts and the current API ([#14](https://github.com/hsrcpay/java-sdk/issues/14)) ([467617f](https://github.com/hsrcpay/java-sdk/commit/467617f27188a3c8ff40515cce88590a6e7c50c5))
+
 ## [1.0.0-rc.5](https://github.com/hsrcpay/java-sdk/compare/v1.0.0-rc.4...v1.0.0-rc.5) (2026-12-28)
 
 
