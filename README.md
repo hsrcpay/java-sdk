@@ -176,6 +176,13 @@ exponential backoff (2 retries by default) when repeating it cannot have a secon
 `PATCH` is sent once. When the API asks to wait longer than 8 seconds (`Retry-After`), the call fails at once, with the
 wait in `ApiException.retryAfter()`.
 
+A `409` with `idempotency_key_in_use` means that an earlier attempt is still running, so the SDK repeats the call with the
+same key. If it is still running after the last retry, the call throws `OutcomeUnknownException`. That exception,
+`TimeoutException` and `ConnectionException` carry the key in `idempotencyKey()`. The API may have applied such a call.
+Repeat it with that key; a new key can charge twice.
+
+Without a timeout of your own an attempt gets 30 seconds, and `payments().confirm`, `capture` and `refund` get 130.
+
 ## Webhooks
 
 Verify a delivery on the exact bytes you received, before any JSON parsing:
